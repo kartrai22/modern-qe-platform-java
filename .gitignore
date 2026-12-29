@@ -1,0 +1,31 @@
+# Maven / Java
+target/
+*.class
+*.log
+*.jar
+*.war
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Playwright / Test artifacts
+traces/
+screenshots/
+videos/
+playwright-report/
+test-results/
+allure-results/
+allure-report/
+
+# Env / Secrets
+.env
+*.local
