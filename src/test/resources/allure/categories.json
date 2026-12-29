@@ -1,0 +1,21 @@
+[
+  {
+    "name": "Product Defects (Assertion Failures)",
+    "matchedStatuses": ["failed"],
+    "messageRegex": ".*AssertionError.*|.*Expect.*"
+  },
+  {
+    "name": "Schema / Contract Breaks",
+    "matchedStatuses": ["failed", "broken"],
+    "messageRegex": ".*JsonSchema.*|.*schema.*|.*418.*"
+  },
+  {
+    "name": "Infrastructure / Network Errors",
+    "matchedStatuses": ["broken"],
+    "messageRegex": ".*Timeout.*|.*Connection.*|.*UnknownHost.*|.*503.*|.*502.*"
+  },
+  {
+    "name": "Ignored / Skipped Tests",
+    "matchedStatuses": ["skipped"]
+  }
+]

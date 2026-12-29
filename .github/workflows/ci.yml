@@ -128,6 +128,8 @@ jobs:
           echo "=== Downloaded artifact structure ==="
           find incoming -maxdepth 4
           find incoming -type d -name "allure-results" -exec cp -r {}/. target/allure-results/ \;
+          cp src/test/resources/allure/categories.json target/allure-results/ 2>/dev/null || true
+          cp src/test/resources/allure/environment.properties target/allure-results/ 2>/dev/null || true
           find incoming/api -type f -name "live-dashboard.html" -exec cp {} public/api/live-dashboard.html \; || true
           find incoming/ui -type f -name "live-dashboard.html" -exec cp {} public/ui/live-dashboard.html \; || true
           echo "=== Merged allure-results count ==="
