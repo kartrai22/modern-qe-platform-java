@@ -18,6 +18,12 @@ jobs:
           java-version: '17'
           cache: maven
       - name: Run API tests
+        env:
+          DEFECT_PROVIDER: jira
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_PROJECT_KEY: ${{ secrets.JIRA_PROJECT_KEY }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
         run: mvn -B test -Dgroups=api
       - name: Upload API report & logs
         if: always()
@@ -42,6 +48,12 @@ jobs:
       - name: Install Playwright Chromium
         run: mvn -B exec:java -e -Dexec.classpathScope=test -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install --with-deps chromium"
       - name: Run UI smoke tests
+        env:
+          DEFECT_PROVIDER: jira
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_PROJECT_KEY: ${{ secrets.JIRA_PROJECT_KEY }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
         run: mvn -B test -Dgroups=ui -Dheadless=true
       - name: Upload Playwright traces, report & logs
         if: always()
