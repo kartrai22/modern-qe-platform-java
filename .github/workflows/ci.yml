@@ -170,10 +170,11 @@ jobs:
           find incoming/ui -type f -name "live-dashboard.html" -exec cp {} public/ui/live-dashboard.html \; || true
           echo "=== Merged allure-results count ==="
           ls -1 target/allure-results | wc -l
-          echo "=== Copied dashboards ==="
-          ls -la public/api public/ui
-          mvn -B allure:report
-          cp -r target/site/allure-maven-plugin public/allure
+          echo "=== Installing Allure CLI from GitHub Releases (avoids Maven Central 429) ==="
+          curl -fsSL -o allure.tgz "https://github.com/allure-framework/allure2/releases/download/2.29.0/allure-2.29.0.tgz"
+          tar -xzf allure.tgz -C /tmp
+          /tmp/allure-2.29.0/bin/allure generate target/allure-results --clean -o public/allure
+          rm -f allure.tgz
 
       - name: Create landing index.html
         run: |
