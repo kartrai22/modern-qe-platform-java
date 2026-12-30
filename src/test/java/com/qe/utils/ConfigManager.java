@@ -5,16 +5,27 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Properties;
 
 /**
  * Centralized configuration loader.
- * Resolution order: JVM system property (-Dkey=val) -> Environment variable (KEY_NAME) -> config.properties
+ * Resolution order:
+ *   1. JVM system property (-Dkey=val)
+ *   2. OS environment variable (KEY_NAME)
+ *   3. Local .env file (git-ignored, KEY_NAME=value)
+ *   4. config.properties
  */
 public final class ConfigManager {
 
     private static final Logger log = LoggerFactory.getLogger(ConfigManager.class);
     private static final Properties PROPERTIES = new Properties();
+    private static final Map<String, String> DOTENV = new HashMap<>();
 
     static {
         try (InputStream is = ConfigManager.class.getClassLoader().getResourceAsStream("config.properties")) {
@@ -26,6 +37,37 @@ public final class ConfigManager {
             }
         } catch (IOException e) {
             throw new IllegalStateException("Failed to load config.properties", e);
+        }
+        loadDotEnv();
+    }
+
+    private static void loadDotEnv() {
+        Path envFile = Paths.get(".env");
+        if (!Files.exists(envFile)) {
+            return;
+        }
+        try {
+            for (String rawLine : Files.readAllLines(envFile, StandardCharsets.UTF_8)) {
+                String line = rawLine.trim();
+                if (line.isEmpty() || line.startsWith("#")) {
+                    continue;
+                }
+                int eq = line.indexOf('=');
+                if (eq <= 0) {
+                    continue;
+                }
+                String k = line.substring(0, eq).trim();
+                String v = line.substring(eq + 1).trim();
+                if ((v.startsWith("\"") && v.endsWith("\"")) || (v.startsWith("'") && v.endsWith("'"))) {
+                    v = v.substring(1, v.length() - 1);
+                }
+                if (!v.isEmpty()) {
+                    DOTENV.put(k, v);
+                }
+            }
+            log.info("Loaded {} key(s) from local .env file", DOTENV.size());
+        } catch (IOException e) {
+            log.warn("Could not read local .env file: {}", e.getMessage());
         }
     }
 
@@ -50,6 +92,15 @@ public final class ConfigManager {
             if (flatVal != null && !flatVal.isBlank()) {
                 return flatVal.trim();
             }
+        }
+
+        String dotEnvVal = DOTENV.get(envSnakeKey);
+        if (dotEnvVal != null && !dotEnvVal.isBlank()) {
+            return dotEnvVal;
+        }
+        String dotEnvFlatVal = DOTENV.get(envFlatKey);
+        if (dotEnvFlatVal != null && !dotEnvFlatVal.isBlank()) {
+            return dotEnvFlatVal;
         }
 
         return PROPERTIES.getProperty(key, defaultValue).trim();

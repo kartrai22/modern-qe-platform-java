@@ -25,7 +25,10 @@ playwright-report/
 test-results/
 allure-results/
 allure-report/
+.allure/
 
 # Env / Secrets
 .env
+.env.*
+!.env.example
 *.local
