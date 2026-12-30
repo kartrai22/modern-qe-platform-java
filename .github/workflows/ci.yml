@@ -166,6 +166,16 @@ jobs:
           find incoming -type d -name "allure-results" -exec cp -r {}/. target/allure-results/ \;
           cp src/test/resources/allure/categories.json target/allure-results/ 2>/dev/null || true
           cp src/test/resources/allure/environment.properties target/allure-results/ 2>/dev/null || true
+          cat << EOF > target/allure-results/executor.json
+          {
+            "name": "GitHub Actions",
+            "type": "github",
+            "url": "${{ github.server_url }}/${{ github.repository }}/actions",
+            "buildOrder": ${{ github.run_number }},
+            "buildName": "Modern QE CI #${{ github.run_number }}",
+            "buildUrl": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          }
+          EOF
           find incoming/api -type f -name "live-dashboard.html" -exec cp {} public/api/live-dashboard.html \; || true
           find incoming/ui -type f -name "live-dashboard.html" -exec cp {} public/ui/live-dashboard.html \; || true
           echo "=== Merged allure-results count ==="
@@ -178,28 +188,90 @@ jobs:
 
       - name: Create landing index.html
         run: |
-          cat << 'EOF' > public/index.html
+          cat << EOF > public/index.html
           <!DOCTYPE html>
           <html lang="en">
           <head>
             <meta charset="UTF-8">
-            <title>Modern QE Reports</title>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Modern QE Platform &mdash; Quality Portal</title>
             <style>
-              body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 48px 24px; text-align: center; }
-              h1 { margin-bottom: 8px; }
-              p { color: #94a3b8; margin-bottom: 32px; }
-              .links { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
-              a { background: #1e293b; border: 1px solid #334155; color: #38bdf8; text-decoration: none; padding: 18px 28px; border-radius: 10px; font-weight: 600; }
-              a:hover { background: #334155; }
+              :root {
+                --bg: #070b14; --card: rgba(17, 24, 39, 0.85); --border: #263349;
+                --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --green: #22c55e; --purple: #a78bfa;
+              }
+              * { box-sizing: border-box; }
+              body {
+                margin: 0; min-height: 100vh; color: var(--text); padding: 48px 20px;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                background: radial-gradient(circle at 15% 15%, #1e1b4b 0%, var(--bg) 40%),
+                            radial-gradient(circle at 85% 80%, #0c4a6e 0%, var(--bg) 45%);
+              }
+              .wrap { max-width: 980px; margin: 0 auto; }
+              .badge {
+                display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+                background: rgba(34, 197, 94, 0.14); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.3);
+                margin-bottom: 14px;
+              }
+              h1 { margin: 0 0 10px; font-size: 36px; letter-spacing: -0.03em; }
+              .sub { color: var(--muted); font-size: 15px; margin: 0 0 36px; max-width: 640px; line-height: 1.5; }
+              .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+              .card {
+                display: flex; flex-direction: column; justify-content: space-between; text-decoration: none;
+                background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+                color: var(--text); transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+                backdrop-filter: blur(10px);
+              }
+              .card:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 14px 32px rgba(0,0,0,.35); }
+              .tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
+              .tag.api { color: var(--green); } .tag.ui { color: var(--accent); } .tag.allure { color: var(--purple); }
+              .card h2 { margin: 0 0 8px; font-size: 19px; }
+              .card p { margin: 0 0 20px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+              .cta { font-size: 13px; font-weight: 600; color: var(--accent); }
+              .meta {
+                margin-top: 36px; padding: 14px 18px; border-radius: 12px;
+                background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border);
+                display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+                font-size: 12px; color: var(--muted);
+              }
             </style>
           </head>
           <body>
-            <h1>Modern QE Platform &mdash; CI Reports</h1>
-            <p>Latest GitHub Actions run reports</p>
-            <div class="links">
-              <a href="allure/index.html">Allure Interactive Report (Combined)</a>
-              <a href="api/live-dashboard.html">API Live Dashboard</a>
-              <a href="ui/live-dashboard.html">Playwright UI Live Dashboard</a>
+            <div class="wrap">
+              <div class="badge">&#9679; CI Build #${{ github.run_number }} &bull; Live Portal</div>
+              <h1>Modern QE Platform</h1>
+              <p class="sub">Unified quality engineering reports for <strong>Playwright Java</strong>, <strong>Rest Assured</strong>, <strong>JSON Schema</strong>, and <strong>Jira Cloud</strong> automated defect tracking.</p>
+              <div class="grid">
+                <a class="card" href="api/live-dashboard.html">
+                  <div>
+                    <div class="tag api">Live Dark Dashboard</div>
+                    <h2>API &amp; Contract Tests</h2>
+                    <p>KPI cards, SVG outcome donut chart, suite bars, live search, status filters, and duration metrics.</p>
+                  </div>
+                  <div class="cta">Open API Dashboard &rarr;</div>
+                </a>
+                <a class="card" href="ui/live-dashboard.html">
+                  <div>
+                    <div class="tag ui">Live Dark Dashboard</div>
+                    <h2>Playwright UI Smoke Tests</h2>
+                    <p>Modern dark-mode dashboard for Chromium UI smoke tests with timings, filters, and defect pills.</p>
+                  </div>
+                  <div class="cta">Open UI Dashboard &rarr;</div>
+                </a>
+                <a class="card" href="allure/index.html">
+                  <div>
+                    <div class="tag allure">Deep Dive</div>
+                    <h2>Allure Interactive Report</h2>
+                    <p>Combined suites, behaviors, categories, environment details, and CI executor metadata.</p>
+                  </div>
+                  <div class="cta">Open Allure Report &rarr;</div>
+                </a>
+              </div>
+              <div class="meta">
+                <span>Branch: <strong>${{ github.ref_name }}</strong></span>
+                <span>Commit: <strong>${{ github.sha }}</strong></span>
+                <span>Run: <strong>#${{ github.run_number }}</strong></span>
+              </div>
             </div>
           </body>
           </html>
